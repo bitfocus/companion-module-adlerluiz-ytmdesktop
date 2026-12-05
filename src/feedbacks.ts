@@ -49,8 +49,18 @@ export const feedbackDefinitions: Record<
 			if (existing) {
 				buffer = existing
 			} else {
-				const image = current.thumbnails?.[4]
-				const fetched = await fetch(image?.url)
+				// Pick the largest thumbnail available: videos and mixes can have fewer than 5 entries
+				const thumbnails: Array<{ url?: string; width?: number }> = current.thumbnails ?? []
+				const image = thumbnails.reduce<{ url?: string; width?: number } | undefined>(
+					(best, t) => (t?.url && (!best || (t.width ?? 0) >= (best.width ?? 0)) ? t : best),
+					undefined,
+				)
+				if (!image?.url) {
+					return {
+						png64: '',
+					}
+				}
+				const fetched = await fetch(image.url)
 				if (!fetched.ok) {
 					return {
 						bgcolor: combineRgb(255, 0, 0),
